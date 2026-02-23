@@ -26,6 +26,13 @@
 class SyntaxTextEdit;
 class QUndoStack;
 
+enum class FileState
+{
+    New = 0x01,
+    OutOfDate = 0x02,
+};
+Q_DECLARE_FLAGS(FileStates, FileState);
+
 class DocumentTab : public QWidget
 {
     Q_OBJECT
@@ -39,7 +46,7 @@ public:
     QString absolutePath() const;
 
     QString filename;
-    unsigned int fileState = 0;
+    FileStates fileState;
     QDateTime cachedModTime;
     QString textEncoding;
     FileTypeInfo::LineEndingType lineEndingMode = FileTypeInfo::LFOnly;

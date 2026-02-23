@@ -137,12 +137,6 @@ protected:
     bool eventFilter(QObject *, QEvent *event) Q_DECL_OVERRIDE;
 
 private:
-    enum FileState
-    {
-        FS_New = 0x01,
-        FS_OutOfDate = 0x02,
-    };
-
     DocumentTabWidget *m_tabs;
     SearchWidget *m_searchWidget;
     bool m_closing = false;

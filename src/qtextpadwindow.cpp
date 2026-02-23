@@ -1494,7 +1494,7 @@ bool QTextPadWindow::loadDocumentFrom(const QString &filename, int line, int col
             setSyntax(definition);
 
         setOpenFilename(filename);
-        currentTab()->fileState = FS_New;
+        currentTab()->fileState = FileState::New;
         updateTitle();
 
         return true;
@@ -1570,7 +1570,7 @@ bool QTextPadWindow::loadDocumentFrom(const QString &filename, int line, int col
     QTextPadSettings().addRecentFile(filename);
     populateRecentFiles();
 
-    tab->fileState = 0;
+    tab->fileState = {};
     tab->cachedModTime = QFileInfo(file).lastModified();
 
     tab->undoStack()->clear();
@@ -1590,7 +1590,7 @@ bool QTextPadWindow::documentExists() const
 {
     // Checking fileState is faster than asking the file system...
     DocumentTab *tab = currentTab();
-    return !tab->filename.isEmpty() && !(tab->fileState & FS_New);
+    return !tab->filename.isEmpty() && !tab->fileState.testFlag(FileState::New);
 }
 
 void QTextPadWindow::gotoLine(int line, int column)
@@ -1601,24 +1601,24 @@ void QTextPadWindow::gotoLine(int line, int column)
 void QTextPadWindow::checkForModifications()
 {
     DocumentTab *tab = currentTab();
-    if (m_closing || tab->filename.isEmpty() || (tab->fileState & FS_OutOfDate) != 0)
+    if (m_closing || tab->filename.isEmpty() || tab->fileState.testFlag(FileState::OutOfDate))
         return;
 
     QFileInfo info(tab->filename);
     if (!info.exists()) {
-        if (!(tab->fileState & FS_New)) {
+        if (!tab->fileState.testFlag(FileState::New)) {
             auto result = QMessageBox::warning(this, tr("File Deleted"),
                     tr("File %1 was deleted by another program.").arg(tab->filename),
                     QMessageBox::Ignore | QMessageBox::Close);
             if (result == QMessageBox::Close) {
                 closeTab(m_tabs->currentIndex());
             } else if (result == QMessageBox::Ignore) {
-                tab->fileState = FS_New;
+                tab->fileState = FileState::New;
                 tab->cachedModTime = QDateTime();
                 updateTitle();
             }
         }
-    } else if ((tab->fileState & FS_New) != 0 || info.lastModified() != tab->cachedModTime) {
+    } else if (tab->fileState.testFlag(FileState::New) || info.lastModified() != tab->cachedModTime) {
         QMessageBox msg(this);
         msg.setIcon(QMessageBox::Warning);
         msg.setWindowTitle(tr("File Modified"));
@@ -1632,7 +1632,7 @@ void QTextPadWindow::checkForModifications()
             if (!loadDocumentFrom(tab->filename))
                 closeTab(m_tabs->currentIndex());
         } else if (msg.clickedButton() == ignoreButton) {
-            tab->fileState = FS_OutOfDate;
+            tab->fileState = FileState::OutOfDate;
             updateTitle();
         }
     }
@@ -1733,7 +1733,7 @@ bool QTextPadWindow::saveDocument()
     if (!saveDocumentTo(tab->filename))
         return false;
 
-    tab->fileState = 0;
+    tab->fileState = {};
     tab->cachedModTime = QFileInfo(tab->filename).lastModified();
     tab->undoStack()->setClean();
     updateTitle();
@@ -1751,7 +1751,7 @@ bool QTextPadWindow::saveDocumentAs()
         return false;
 
     setOpenFilename(path);
-    tab->fileState = 0;
+    tab->fileState = {};
     tab->cachedModTime = QFileInfo(path).lastModified();
     tab->undoStack()->setClean();
     updateTitle();
@@ -1891,9 +1891,9 @@ void QTextPadWindow::updateTitle()
         QFileInfo fi(tab->filename);
         title += QStringLiteral(" [%1]").arg(fi.absolutePath());
     }
-    if ((tab->fileState & FS_OutOfDate) != 0)
+    if (tab->fileState.testFlag(FileState::OutOfDate))
         title += tr(" (Not Current)");
-    else if ((tab->fileState & FS_New) != 0)
+    else if (tab->fileState.testFlag(FileState::New))
         title += tr(" (New File)");
     title += QStringLiteral(u" \u2013 qtextpad");  // n-dash
     if (isDocumentModified())
