@@ -998,13 +998,18 @@ bool QTextPadWindow::handleTabDrag(QDropEvent *event)
         return false;
 
     qint64 hostPid = 0;
-    QTextPadWindow *hostWindow = Q_NULLPTR;
-    DocumentTab *tab = Q_NULLPTR;
+    QTextPadWindow *hostWindow;
+    DocumentTab *tab;
     {
         QDataStream tabStream(mimeData->data(s_tabMime));
         tabStream >> hostPid;
-        tabStream >> reinterpret_cast<quintptr &>(hostWindow);
-        tabStream >> reinterpret_cast<quintptr &>(tab);
+
+        quintptr hostWindowPtr = 0;
+        quintptr tabPtr = 0;
+        tabStream >> hostWindowPtr;
+        tabStream >> tabPtr;
+        hostWindow = reinterpret_cast<QTextPadWindow *>(hostWindowPtr);
+        tab = reinterpret_cast<DocumentTab *>(tabPtr);
     }
 
     // We only support moving tabs within an application instance.
