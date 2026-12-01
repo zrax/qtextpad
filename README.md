@@ -38,16 +38,16 @@ KDE Plasma, dark theme:
 ## Get It
 
 * **Windows**:  You can download an installer or a portable zip file compatible
-  with Windows 10 1709 or later from the GitHub
+  with Windows 10 1809 or later from the GitHub
   [releases](https://github.com/zrax/qtextpad/releases) page.
-* **macOS**:  You can download a dmg compatible with macOS 12 (Monterey)
+* **macOS**:  You can download a dmg compatible with macOS 13 (Ventura)
   or later from the GitHub [releases](https://github.com/zrax/qtextpad/releases)
   page.  Note that these packages are currently not signed.
 * **Arch Linux**:  Install [qtextpad](https://aur.archlinux.org/packages/qtextpad)
   from AUR.
 * **Build from source**:
   * Requirements:
-    * [CMake](https://cmake.org/download)
+    * [CMake](https://cmake.org/download) and a compiler that supports C++20
     * [Qt 5.15.2+ or 6.5+](https://www.qt.io/download)
     * [KF5/KF6 Syntax Highlighting](https://download.kde.org/stable/frameworks)
       * NOTE: Use KF6 for Qt6 and KF5 for Qt5
