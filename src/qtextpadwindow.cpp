@@ -81,6 +81,15 @@
 
 #define TAB_MIME_TYPE QStringLiteral("application/x-qtextpad-tab")
 
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+// Hack to make C++20 compilers accept (Qt::CTRL | Qt::Key_X) without a warning.
+// This is supported natively in Qt 6.x
+static inline QKeySequence operator|(Qt::Modifier modifier, Qt::Key key)
+{
+    return QKeySequence(static_cast<int>(modifier) | static_cast<int>(key));
+}
+#endif
+
 class EncodingPopupAction : public QWidgetAction
 {
 public:
