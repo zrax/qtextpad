@@ -94,7 +94,9 @@ protected:
         connect(popup, &EncodingPopup::encodingSelected, this,
                 [this](const QString &codecName) {
             auto window = qobject_cast<QTextPadWindow *>(parent());
-            window->changeEncoding(codecName);
+            QTimer::singleShot(0, window, [window, codecName] {
+                window->changeEncoding(codecName);
+            });
 
             // Don't close the popup right after clicking, so the user can
             // briefly see the visual feedback for the item they selected.
@@ -121,7 +123,9 @@ protected:
         connect(popup, &SyntaxPopup::syntaxSelected, this,
                 [this](const KSyntaxHighlighting::Definition &syntax) {
             auto window = qobject_cast<QTextPadWindow *>(parent());
-            window->setSyntax(syntax);
+            QTimer::singleShot(0, window, [window, syntax] {
+                window->setSyntax(syntax);
+            });
 
             // Don't close the popup right after clicking, so the user can
             // briefly see the visual feedback for the item they selected.
