@@ -79,7 +79,7 @@
 #define FILE_COMPARE_CS Qt::CaseSensitive
 #endif
 
-static const QString s_tabMime = QStringLiteral("application/x-qtextpad-tab");
+#define TAB_MIME_TYPE QStringLiteral("application/x-qtextpad-tab")
 
 class EncodingPopupAction : public QWidgetAction
 {
@@ -140,12 +140,12 @@ protected:
 };
 
 #define SYNC_EDITORS(expr) \
-    for (auto editor : editors()) { \
+    for (const auto editors = QTextPadWindow::editors(); auto editor : editors) { \
         editor->expr; \
     }
 
 #define SYNC_WINDOWS(action, expr) \
-    for (auto win : windows(this)) { \
+    for (const auto windows = QTextPadWindow::windows(this); auto win : windows) { \
         QSignalBlocker blocker(win->action); \
         win->action->expr; \
     }
@@ -499,13 +499,13 @@ QTextPadWindow::QTextPadWindow(QWidget *parent)
     connect(m_autoIndentAction, &QAction::toggled, this, &QTextPadWindow::setAutoIndent);
     connect(m_showFilePathAction, &QAction::toggled, this, &QTextPadWindow::toggleFilePath);
     connect(m_hideSingleTabAction, &QAction::toggled, this, [this](bool hide) {
-        for (auto win : windows())
+        for (const auto windows = QTextPadWindow::windows(); auto win : windows)
             win->m_tabs->setTabBarAutoHide(hide);
         SYNC_WINDOWS(m_hideSingleTabAction, setChecked(hide))
         QTextPadSettings().setHideSingleTab(hide);
     });
     connect(m_closeWindowAction, &QAction::toggled, this, [this](bool closeWindow) {
-        for (auto win : windows())
+        for (const auto windows = QTextPadWindow::windows(); auto win : windows)
             win->m_closeWindowOnLastTab = closeWindow;
         SYNC_WINDOWS(m_closeWindowAction, setChecked(closeWindow))
         QTextPadSettings().setCloseWindowOnLastTab(closeWindow);
@@ -585,8 +585,8 @@ QTextPadWindow::QTextPadWindow(QWidget *parent)
 
     if (!settings.showToolBar())
         m_toolBar->setVisible(false);
-    connect(showToolBarAction, &QAction::toggled, [](bool visible) {
-        for (auto win : windows())
+    connect(showToolBarAction, &QAction::toggled, this, [](bool visible) {
+        for (const auto windows = QTextPadWindow::windows(); auto win : windows)
             win->m_toolBar->setVisible(visible);
         // The menu action is automatically updated by the below connection
     });
@@ -617,8 +617,8 @@ QTextPadWindow::QTextPadWindow(QWidget *parent)
 
     if (!settings.showStatusBar())
         statusBar()->setVisible(false);
-    connect(m_showStatusBarAction, &QAction::toggled, [](bool visible) {
-        for (auto win : windows()) {
+    connect(m_showStatusBarAction, &QAction::toggled, this, [](bool visible) {
+        for (const auto windows = QTextPadWindow::windows(); auto win : windows) {
             win->statusBar()->setVisible(visible);
             QSignalBlocker blocker(win->m_showStatusBarAction);
             win->m_showStatusBarAction->setChecked(visible);
@@ -732,13 +732,13 @@ void QTextPadWindow::bringToFront()
 
 QTextPadWindow *QTextPadWindow::lastActiveWindow()
 {
-    auto allWindows = windows();
-    Q_ASSERT(!allWindows.empty());
-    std::partial_sort(allWindows.begin(), allWindows.begin() + 1, allWindows.end(),
+    auto windows = QTextPadWindow::windows();
+    Q_ASSERT(!windows.empty());
+    std::partial_sort(windows.begin(), windows.begin() + 1, windows.end(),
                       [](const QTextPadWindow *a, const QTextPadWindow *b) {
                           return a->m_lastActiveTimeMs > b->m_lastActiveTimeMs;
                       });
-    return allWindows.front();
+    return windows.front();
 }
 
 void QTextPadWindow::setOpenFilename(DocumentTab *tab, const QString &filename)
@@ -778,7 +778,8 @@ SyntaxTextEdit *QTextPadWindow::editor() const
 QList<QTextPadWindow *> QTextPadWindow::windows(QTextPadWindow *exclude)
 {
     QList<QTextPadWindow *> result;
-    for (auto topLevel : qApp->topLevelWidgets()) {
+    const auto topLevelWidgets = QApplication::topLevelWidgets();
+    for (auto topLevel : topLevelWidgets) {
         if (auto window = qobject_cast<QTextPadWindow *>(topLevel); window && window != exclude)
             result.append(window);
     }
@@ -788,7 +789,7 @@ QList<QTextPadWindow *> QTextPadWindow::windows(QTextPadWindow *exclude)
 QList<SyntaxTextEdit *> QTextPadWindow::editors()
 {
     QList<SyntaxTextEdit *> result;
-    for (auto window : windows()) {
+    for (const auto windows = QTextPadWindow::windows(); auto window : windows) {
         for (int i = 0; i < window->m_tabs->count(); ++i)
             result.append(static_cast<DocumentTab *>(window->m_tabs->widget(i))->editor());
     }
@@ -810,7 +811,7 @@ DocumentTab *QTextPadWindow::findTab(const QString &filename, const DocumentTab 
         return Q_NULLPTR;
 
     const QString normName = normalizedPath(filename);
-    for (auto window : windows()) {
+    for (const auto windows = QTextPadWindow::windows(); auto window : windows) {
         for (int i = 0; i < window->m_tabs->count(); ++i) {
             auto tab = static_cast<DocumentTab *>(window->m_tabs->widget(i));
             if (tab == exclude || tab->filename.isEmpty())
@@ -884,7 +885,7 @@ void QTextPadWindow::reconnectTab(DocumentTab *tab, QTextPadWindow *previous)
     textEdit->viewport()->installEventFilter(this);
 
     // Window-level actions only follow the stack/editor of the active tab
-    for (auto conn : tab->windowConnections)
+    for (auto conn : std::as_const(tab->windowConnections))
         disconnect(conn);
     tab->windowConnections.clear();
 
@@ -960,7 +961,7 @@ void QTextPadWindow::startTabDrag(int index, const QPixmap &preview)
     }
 
     auto mime = new QMimeData;
-    mime->setData(s_tabMime, tabData);
+    mime->setData(TAB_MIME_TYPE, tabData);
 
     auto drag = new QDrag(this);
     drag->setMimeData(mime);
@@ -998,14 +999,14 @@ void QTextPadWindow::startTabDrag(int index, const QPixmap &preview)
 bool QTextPadWindow::handleTabDrag(QDropEvent *event)
 {
     const QMimeData *mimeData = event->mimeData();
-    if (!mimeData->hasFormat(s_tabMime))
+    if (!mimeData->hasFormat(TAB_MIME_TYPE))
         return false;
 
     qint64 hostPid = 0;
     QTextPadWindow *hostWindow;
     DocumentTab *tab;
     {
-        QDataStream tabStream(mimeData->data(s_tabMime));
+        QDataStream tabStream(mimeData->data(TAB_MIME_TYPE));
         tabStream >> hostPid;
 
         quintptr hostWindowPtr = 0;
@@ -1195,7 +1196,7 @@ void QTextPadWindow::detachTab(int index, QPoint at)
 bool QTextPadWindow::openDocument(const QString &filename, int line, int column,
         const QString &textEncoding, const QString &syntaxDef)
 {
-    if (DocumentTab *existing = findTab(filename)) {
+    if (DocumentTab *existing = findTab(filename); existing) {
         auto window = qobject_cast<QTextPadWindow *>(existing->window());
         window->m_tabs->setCurrentWidget(existing);
         window->bringToFront();
@@ -1228,7 +1229,7 @@ void QTextPadWindow::syncIndentSettings()
     const int mode = static_cast<int>(current->indentationMode());
     const int tabWidth = current->tabWidth();
     const int indentWidth = current->indentWidth();
-    for (auto ed : editors()) {
+    for (const auto editors = QTextPadWindow::editors(); auto ed : editors) {
         if (ed == current)
             continue;
         ed->setIndentationMode(mode);
@@ -1284,7 +1285,7 @@ void QTextPadWindow::updateSyntaxStatus(const KSyntaxHighlighting::Definition &s
         m_syntaxButton->setText(tr("Plain Text"));
 
     // Update the menus when this is triggered via other callers
-    for (const auto &action : m_syntaxActions->actions()) {
+    for (const auto syntaxActions = m_syntaxActions->actions(); auto action : syntaxActions) {
         const auto actionDef = action->data().value<KSyntaxHighlighting::Definition>();
         if (actionDef == syntax) {
             action->setChecked(true);
@@ -1295,12 +1296,12 @@ void QTextPadWindow::updateSyntaxStatus(const KSyntaxHighlighting::Definition &s
 
 void QTextPadWindow::setEditorTheme(const KSyntaxHighlighting::Theme &theme)
 {
-    for (auto ed : editors())
+    for (const auto editors = QTextPadWindow::editors(); auto ed : editors)
         ed->setTheme(theme);
 
     // Update the menus when this is triggered via other callers
-    for (auto win : windows()) {
-        for (const auto &action : win->m_themeActions->actions()) {
+    for (const auto windows = QTextPadWindow::windows(); auto win : windows) {
+        for (const auto themeActions = win->m_themeActions->actions(); auto action : themeActions) {
             if (!action->data().canConvert<KSyntaxHighlighting::Theme>())
                 continue;
 
@@ -1317,9 +1318,9 @@ void QTextPadWindow::setEditorTheme(const KSyntaxHighlighting::Theme &theme)
 
 void QTextPadWindow::setDefaultEditorTheme()
 {
-    for (auto ed : editors())
+    for (const auto editors = QTextPadWindow::editors(); auto ed : editors)
         ed->setDefaultTheme();
-    for (auto win : windows())
+    for (const auto windows = QTextPadWindow::windows(); auto win : windows)
         win->m_defaultThemeAction->setChecked(true);
     QTextPadSettings().clearEditorTheme();
 }
@@ -1342,7 +1343,8 @@ void QTextPadWindow::setEncoding(const QString &codecName)
     }
 
     // Update the menus when this is triggered via other callers
-    for (const auto &action : m_setEncodingActions->actions()) {
+    const auto setEncodingActions = m_setEncodingActions->actions();
+    for (auto action : setEncodingActions) {
         const auto actionCodec = action->data().toString();
         if (actionCodec == codecName) {
             action->setChecked(true);
@@ -1366,10 +1368,10 @@ void QTextPadWindow::setOverwriteMode(bool overwrite)
 
 void QTextPadWindow::setAutoIndent(bool ai)
 {
-    for (auto editor : editors())
+    for (const auto editors = QTextPadWindow::editors(); auto editor : editors)
         editor->setAutoIndent(ai);
     QTextPadSettings().setAutoIndent(ai);
-    for (auto win : windows()) {
+    for (const auto windows = QTextPadWindow::windows(); auto win : windows) {
         win->m_autoIndentAction->setChecked(ai);
         win->updateIndentStatus();
     }
@@ -1392,7 +1394,8 @@ void QTextPadWindow::setLineEndingMode(FileTypeInfo::LineEndingType mode)
     }
 
     // Update the menus when this is triggered via other callers
-    for (const auto &action : m_lineEndingActions->actions()) {
+    const auto lineEndingActions = m_lineEndingActions->actions();
+    for (auto action : lineEndingActions) {
         if (action->data().toInt() == static_cast<int>(mode)) {
             action->setChecked(true);
             break;
@@ -1832,7 +1835,7 @@ void QTextPadWindow::editorContextMenu(const QPoint &pos)
 {
     SyntaxTextEdit *textEdit = editor();
     auto menu = std::make_unique<QMenu>(textEdit);
-    for (auto action : m_editorContextActions)
+    for (auto action : std::as_const(m_editorContextActions))
         menu->addAction(action);
 
 #if 0
@@ -1858,7 +1861,7 @@ void QTextPadWindow::tabContextMenu(const QPoint &pos)
 
     m_tabs->setCurrentIndex(tabIndex);
     auto menu = std::make_unique<QMenu>(m_tabs);
-    for (auto action : m_tabContextActions)
+    for (auto action : std::as_const(m_tabContextActions))
         menu->addAction(action);
 
     // Show the menu under the tab, to leave the tab itself visible
@@ -1954,7 +1957,8 @@ void QTextPadWindow::updateIndentStatus()
 
     QAction *otherAction = Q_NULLPTR;
     bool haveMatch = false;
-    for (auto action : m_tabWidthActions->actions()) {
+    const auto tabWidthActions = m_tabWidthActions->actions();
+    for (auto action : tabWidthActions) {
         if (!action->data().isValid()) {
             otherAction = action;
         } else if (tabWidth == action->data().toInt()) {
@@ -1967,7 +1971,8 @@ void QTextPadWindow::updateIndentStatus()
 
     otherAction = Q_NULLPTR;
     haveMatch = false;
-    for (auto action : m_indentWidthActions->actions()) {
+    const auto indentWidthActions = m_indentWidthActions->actions();
+    for (auto action : indentWidthActions) {
         if (!action->data().isValid()) {
             otherAction = action;
         } else if (indentWidth == action->data().toInt()) {
@@ -1978,7 +1983,8 @@ void QTextPadWindow::updateIndentStatus()
     if (!haveMatch && otherAction)
         otherAction->setChecked(true);
 
-    for (auto action : m_indentModeActions->actions()) {
+    const auto indentModeActions = m_indentModeActions->actions();
+    for (auto action : indentModeActions) {
         const auto actionMode = static_cast<SyntaxTextEdit::IndentationMode>(action->data().toInt());
         if (indentMode == actionMode)
             action->setChecked(true);
@@ -1991,7 +1997,7 @@ void QTextPadWindow::chooseEditorFont()
     QFont newFont = QFontDialog::getFont(&ok, editor()->defaultFont(), this,
                                          tr("Set Editor Font"));
     if (ok) {
-        for (auto ed : editors())
+        for (const auto editors = QTextPadWindow::editors(); auto ed : editors)
             ed->setDefaultFont(newFont);
         QTextPadSettings().setEditorFont(newFont);
     }
@@ -2057,7 +2063,7 @@ void QTextPadWindow::promptIndentSettings()
     if (dialog->exec() == QDialog::Accepted) {
         dialog->applySettings(editor());
         syncIndentSettings();
-        for (auto win : windows())
+        for (const auto windows = QTextPadWindow::windows(); auto win : windows)
             win->updateIndentStatus();
     }
 }
@@ -2069,7 +2075,7 @@ void QTextPadWindow::promptLongLineWidth()
             tr("Set Long Line Margin Position (characters)"),
             editor()->longLineWidth(), 0, std::numeric_limits<int>::max(), 1, &ok);
     if (ok) {
-        for (auto ed : editors())
+        for (const auto editors = QTextPadWindow::editors(); auto ed : editors)
             ed->setLongLineWidth(width);
         QTextPadSettings().setLongLineWidth(width);
     }
@@ -2105,7 +2111,7 @@ void QTextPadWindow::navigateToLine()
 void QTextPadWindow::toggleFilePath(bool show)
 {
     QTextPadSettings().setShowFilePath(show);
-    for (auto win : windows()) {
+    for (const auto windows = QTextPadWindow::windows(); auto win : windows) {
         win->m_showFilePath = show;
         QSignalBlocker blocker(win->m_showFilePathAction);
         win->m_showFilePathAction->setChecked(show);
@@ -2312,7 +2318,7 @@ void QTextPadWindow::populateRecentFiles()
 {
     m_recentFiles->clear();
 
-    auto recentFiles = QTextPadSettings().recentFiles();
+    const auto recentFiles = QTextPadSettings().recentFiles();
     for (const auto &recent : recentFiles) {
         QFileInfo info(recent);
         const QString label = QStringLiteral("%1 [%2]").arg(info.fileName(), info.absolutePath());
@@ -2390,7 +2396,7 @@ void QTextPadWindow::populateThemeMenu()
     {
         return left.translatedName().compare(right.translatedName(), Qt::CaseInsensitive) < 0;
     });
-    for (const auto &theme : themeDefs) {
+    for (const auto &theme : std::as_const(themeDefs)) {
         auto item = m_themeMenu->addAction(theme.translatedName());
         item->setCheckable(true);
         item->setActionGroup(m_themeActions);
@@ -2416,7 +2422,7 @@ void QTextPadWindow::populateEncodingMenu()
         return left.first().compare(right.first(), Qt::CaseInsensitive) < 0;
     });
 
-    for (const auto &encodingList : encodingScripts) {
+    for (const auto &encodingList : std::as_const(encodingScripts)) {
         QMenu *setEncodingParentMenu = m_setEncodingMenu->addMenu(encodingList.first());
         for (int i = 1; i < encodingList.size(); ++i) {
             const QString &codecName = encodingList.at(i);
@@ -2462,15 +2468,16 @@ void QTextPadWindow::populateIndentButtonMenu()
     tabWidthOtherAction->setCheckable(true);
     tabWidthOtherAction->setActionGroup(m_tabWidthActions);
 
-    for (auto action : m_tabWidthActions->actions()) {
+    const auto tabWidthActions = m_tabWidthActions->actions();
+    for (auto action : tabWidthActions) {
         if (action == tabWidthOtherAction)
             continue;
         connect(action, &QAction::triggered, this, [action] {
             const int width = action->data().toInt();
-            for (auto ed : editors())
+            for (const auto editors = QTextPadWindow::editors(); auto ed : editors)
                 ed->setTabWidth(width);
             QTextPadSettings().setTabWidth(width);
-            for (auto win : windows())
+            for (const auto windows = QTextPadWindow::windows(); auto win : windows)
                 win->updateIndentStatus();
         });
     }
@@ -2502,15 +2509,16 @@ void QTextPadWindow::populateIndentButtonMenu()
     indentWidthOtherAction->setCheckable(true);
     indentWidthOtherAction->setActionGroup(m_indentWidthActions);
 
-    for (auto action : m_indentWidthActions->actions()) {
+    const auto indentWidthActions = m_indentWidthActions->actions();
+    for (auto action : indentWidthActions) {
         if (action == indentWidthOtherAction)
             continue;
         connect(action, &QAction::triggered, this, [action] {
             const int width = action->data().toInt();
-            for (auto ed : editors())
+            for (const auto editors = QTextPadWindow::editors(); auto ed : editors)
                 ed->setIndentWidth(width);
             QTextPadSettings().setIndentWidth(width);
-            for (auto win : windows())
+            for (const auto windows = QTextPadWindow::windows(); auto win : windows)
                 win->updateIndentStatus();
         });
     }
@@ -2539,13 +2547,14 @@ void QTextPadWindow::populateIndentButtonMenu()
     indentMixedAction->setActionGroup(m_indentModeActions);
     indentMixedAction->setData(static_cast<int>(SyntaxTextEdit::IndentMixed));
 
-    for (auto action : m_indentModeActions->actions()) {
+    const auto indentModeActions = m_indentModeActions->actions();
+    for (auto action : indentModeActions) {
         connect(action, &QAction::triggered, this, [action] {
             const int mode = action->data().toInt();
-            for (auto ed : editors())
+            for (const auto editors = QTextPadWindow::editors(); auto ed : editors)
                 ed->setIndentationMode(mode);
             QTextPadSettings().setIndentMode(mode);
-            for (auto win : windows())
+            for (const auto windows = QTextPadWindow::windows(); auto win : windows)
                 win->updateIndentStatus();
         });
     }
