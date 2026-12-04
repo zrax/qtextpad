@@ -2,7 +2,7 @@
 OutputDir=.
 OutputBaseFilename=qtextpad-arm64
 AppName=QTextPad
-AppVersion=2.0
+AppVersion=2.1-pre
 AppCopyright=Copyright © 2019-2026 Michael Hansen
 AppId={{7DDD3218-1920-4278-9C33-E3AF37F3E7A4}
 AppPublisher=Michael Hansen
