@@ -56,7 +56,9 @@ Source: qtextpad-x64\translations\qt_hu.qm; DestDir: {app}\translations; Flags: 
 Source: qtextpad-x64\translations\qt_it.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_ja.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_ka.qm; DestDir: {app}\translations; Flags: ignoreversion
+Source: qtextpad-x64\translations\qt_kk.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_ko.qm; DestDir: {app}\translations; Flags: ignoreversion
+Source: qtextpad-x64\translations\qt_lg.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_lv.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_nl.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_nn.qm; DestDir: {app}\translations; Flags: ignoreversion
@@ -64,6 +66,7 @@ Source: qtextpad-x64\translations\qt_pl.qm; DestDir: {app}\translations; Flags: 
 Source: qtextpad-x64\translations\qt_pt_BR.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_ru.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_sk.qm; DestDir: {app}\translations; Flags: ignoreversion
+Source: qtextpad-x64\translations\qt_sv.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_tr.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_uk.qm; DestDir: {app}\translations; Flags: ignoreversion
 Source: qtextpad-x64\translations\qt_zh_CN.qm; DestDir: {app}\translations; Flags: ignoreversion
@@ -131,6 +134,7 @@ Source: qtextpad-x64\data\locale\pt\LC_MESSAGES\syntaxhighlighting6_qt.qm; DestD
 Source: qtextpad-x64\data\locale\pt_BR\LC_MESSAGES\syntaxhighlighting6_qt.qm; DestDir: {app}\data\locale\pt_BR\LC_MESSAGES; Flags: ignoreversion
 Source: qtextpad-x64\data\locale\ro\LC_MESSAGES\syntaxhighlighting6_qt.qm; DestDir: {app}\data\locale\ro\LC_MESSAGES; Flags: ignoreversion
 Source: qtextpad-x64\data\locale\ru\LC_MESSAGES\syntaxhighlighting6_qt.qm; DestDir: {app}\data\locale\ru\LC_MESSAGES; Flags: ignoreversion
+Source: qtextpad-x64\data\locale\sa\LC_MESSAGES\syntaxhighlighting6_qt.qm; DestDir: {app}\data\locale\se\LC_MESSAGES; Flags: ignoreversion
 Source: qtextpad-x64\data\locale\se\LC_MESSAGES\syntaxhighlighting6_qt.qm; DestDir: {app}\data\locale\se\LC_MESSAGES; Flags: ignoreversion
 Source: qtextpad-x64\data\locale\si\LC_MESSAGES\syntaxhighlighting6_qt.qm; DestDir: {app}\data\locale\si\LC_MESSAGES; Flags: ignoreversion
 Source: qtextpad-x64\data\locale\sk\LC_MESSAGES\syntaxhighlighting6_qt.qm; DestDir: {app}\data\locale\sk\LC_MESSAGES; Flags: ignoreversion
