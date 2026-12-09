@@ -46,6 +46,23 @@ QTextpadSingleApp::QTextpadSingleApp(int &argc, char **argv)
 #else
     m_socketName += QString::number(getuid());
 #endif
+#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
+    QString display = qEnvironmentVariable("WAYLAND_DISPLAY");
+    if (display.isEmpty()) {
+        display = qEnvironmentVariable("DISPLAY");
+        // Normalize X11 screen suffix (e.g. ":0.0" -> ":0") to avoid creating
+        // multiple sockets for the same display.
+        const int colonIndex = display.indexOf(QLatin1Char(':'));
+        const int dotIndex = display.indexOf(QLatin1Char('.'), colonIndex);
+        if (colonIndex != -1 && dotIndex != -1)
+            display.truncate(dotIndex);
+    }
+    if (!display.isEmpty()) {
+        // Sanitize the socket name, since these end up in the file system.
+        display.replace(QRegularExpression(QStringLiteral("[^a-zA-Z0-9_-]")), QStringLiteral("_"));
+        m_socketName += QLatin1Char('-') + display;
+    }
+#endif
 
     QDir tempDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation));
     if (!tempDir.exists()) {
