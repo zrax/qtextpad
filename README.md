@@ -39,7 +39,8 @@ KDE Plasma, dark theme:
 
 * **Windows**:  You can download an installer or a portable zip file compatible
   with Windows 10 1809 or later from the GitHub
-  [releases](https://github.com/zrax/qtextpad/releases) page.
+  [releases](https://github.com/zrax/qtextpad/releases) page.  It can also be
+  installed from [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget).
 * **macOS**:  You can download a dmg compatible with macOS 13 (Ventura)
   or later from the GitHub [releases](https://github.com/zrax/qtextpad/releases)
   page.  Note that these packages are currently not signed.
