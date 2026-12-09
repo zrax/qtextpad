@@ -29,6 +29,7 @@ class QTextpadSingleApp : public QApplication
 
 public:
     QTextpadSingleApp(int &argc, char **argv);
+    ~QTextpadSingleApp() Q_DECL_OVERRIDE;
 
     bool startIpcServer();
     bool sendMessage(const QJsonObject &message) const;

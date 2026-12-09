@@ -73,6 +73,12 @@ QTextpadSingleApp::QTextpadSingleApp(int &argc, char **argv)
     m_lockFile->setStaleLockTime(0);
 }
 
+QTextpadSingleApp::~QTextpadSingleApp()
+{
+    delete m_server;
+    delete m_lockFile;
+}
+
 bool QTextpadSingleApp::startIpcServer()
 {
     if (m_server)
