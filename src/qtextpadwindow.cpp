@@ -721,7 +721,7 @@ QTextPadWindow *QTextPadWindow::createNewWindow(QPoint at)
     win->setAttribute(Qt::WA_DeleteOnClose);
     if (!at.isNull())
         win->move(at);
-    win->show();
+    win->bringToFront();
     return win;
 }
 
